@@ -28,6 +28,13 @@ config.window_decorations = "RESIZE"
 config.window_background_opacity = 0.75
 config.macos_window_background_blur = 8
 
+config.keys = {
+	{key="LeftArrow", mods="OPT", action=wezterm.action{SendString="\x1bb"}},
+	{key="RightArrow", mods="OPT", action=wezterm.action{SendString="\x1ba"}},
+	{key="LeftArrow", mods="CMD", action=wezterm.action{SendString="\x1bOH"}},
+	{key="RightArrow", mods="CMD", action=wezterm.action{SendString="\x1bOF"}},
+}
+
 -- and finally, return the configuration to wezterm
 return config
 
