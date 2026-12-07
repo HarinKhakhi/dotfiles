@@ -1,0 +1,64 @@
+#!/opt/homebrew/bin/lua
+-- SketchyBar config (SbarLua: https://github.com/FelixKratz/SbarLua).
+--
+-- One resident Lua process handles every item. Data comes from two resident
+-- helpers it starts: helpers/barstats (CPU, memory, battery, Dock badges,
+-- second time zone) and plugins/meeting.py (calendar). Nothing starts a
+-- process on a timer; only clicks and the open CPU popup do.
+-- The previous shell config is in shell-backup/ (README there to roll back).
+
+local HOME = os.getenv("HOME")
+local CONFIG_DIR = os.getenv("CONFIG_DIR") or (HOME .. "/.config/sketchybar")
+package.path = CONFIG_DIR .. "/?.lua;" .. package.path
+package.cpath = package.cpath .. ";" .. HOME .. "/.local/share/sketchybar_lua/?.so"
+
+-- SketchyBar doesn't stop the old config process on --reload; stop any other
+-- instance of this config so its helpers exit with it. ($PPID = this Lua.)
+os.execute("for p in $(pgrep -f '^[^ ]*lua [^ ]*/sketchybarrc$'); do"
+        .. " [ \"$p\" = \"$PPID\" ] || kill \"$p\"; done")
+
+-- Build barstats if its source changed (make is a no-op otherwise).
+os.execute("make -s -C '" .. CONFIG_DIR .. "/helpers/barstats' >/dev/null 2>&1")
+
+sbar = require("sketchybar")
+local t = require("theme")
+
+sbar.begin_config()
+
+sbar.bar({
+  position = "bottom",
+  height = 40,
+  -- Solid black (matches the wallpaper) so windows AeroSpace parks in the
+  -- screen corner don't peek out between the pills.
+  color = 0xff000000,
+  padding_left = 8,
+  padding_right = 8,
+  topmost = "window",
+})
+
+sbar.default({
+  padding_left = 5,
+  padding_right = 5,
+  icon = { font = t.font(17), color = t.white, padding_left = 4, padding_right = 4 },
+  label = { font = t.font(14), color = t.white, padding_left = 4, padding_right = 4 },
+})
+
+-- Events sent by barstats.
+for _, e in ipairs({ "cpu_update", "mem_update", "battery_update", "badge_update", "tz_update" }) do
+  sbar.add("event", e)
+end
+
+require("items.left")
+-- Right side: first added is rightmost.
+require("items.clock")
+-- Optional, machine-local (not in dotfiles): calendar item + plugins/meeting.py.
+if io.open(CONFIG_DIR .. "/items/meeting.lua") then require("items.meeting") end
+require("items.status")
+require("items.stats")
+require("items.badges")
+
+sbar.end_config()
+
+sbar.exec("exec '" .. CONFIG_DIR .. "/helpers/barstats/bin/barstats'")
+
+sbar.event_loop()

@@ -1,0 +1,7 @@
+.cache/
+helpers/barstats/bin/
+items/meeting.lua
+plugins/
+shell-backup/
+style-backup/
+*.bak-*
